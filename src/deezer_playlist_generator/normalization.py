@@ -7,7 +7,6 @@ from difflib import SequenceMatcher
 
 def normalize(value: str) -> str:
     """Lowercase a string and strip everything except letters and digits.
-
     Accented characters are decomposed via Unicode NFD so combining marks can
     be removed (e.g. ``Björk`` → ``bjork``).
     """
