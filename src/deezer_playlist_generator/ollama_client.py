@@ -7,8 +7,6 @@ from deezer_playlist_generator.curated_playlist import CuratedPlaylist
 
 load_dotenv()
 
-ollama_model = os.getenv("OLLAMA_MODEL")
-
 class OllamaClient:
     def __init__(self):
         model = os.getenv("OLLAMA_MODEL")
