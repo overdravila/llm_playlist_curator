@@ -48,6 +48,27 @@ class PlaylistCuratorHappyPathTests(unittest.TestCase):
         self.assertEqual(len(curated.tracks), 2)
         mock_client.generate_response.assert_called_once()
 
+    def test_prompt_includes_keywords_track_count_and_title_instructions(self) -> None:
+        response = MagicMock()
+        response.message.content = _playlist_json(3)
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+        preferences = _preferences(
+            keywords=["rainy", "indie folk", "1994"],
+            track_count=3,
+        )
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            PlaylistCurator(preferences).curate()
+
+        prompt = mock_client.generate_response.call_args.args[0]
+        self.assertIn(str(preferences.keywords), prompt)
+        self.assertIn(str(preferences.track_count), prompt)
+        self.assertIn("Generate a title and description", prompt)
+
     def test_obscure_preference_is_included_in_prompt(self) -> None:
         response = MagicMock()
         response.message.content = _playlist_json(2)
@@ -76,19 +97,6 @@ class PlaylistCuratorInvalidInputTests(unittest.TestCase):
             return_value=mock_client,
         ):
             with self.assertRaisesRegex(ValueError, "No response from Ollama"):
-                PlaylistCurator(_preferences()).curate()
-
-    def test_none_ollama_response_raises(self) -> None:
-        response = MagicMock()
-        response.message.content = None
-        mock_client = MagicMock()
-        mock_client.generate_response.return_value = response
-
-        with patch(
-            "deezer_playlist_generator.playlist_curator.OllamaClient",
-            return_value=mock_client,
-        ):
-            with self.assertRaises(ValueError):
                 PlaylistCurator(_preferences()).curate()
 
     def test_unexpected_track_count_raises(self) -> None:
