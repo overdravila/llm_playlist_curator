@@ -18,7 +18,13 @@ class PlaylistCurator:
         Do not invent tracks that do not exist. Do not stray from the overall mood or similarity between the keywords.
         Do not repeat tracks and try not to repeat the same artist many times.
         Provide only released songs and not unreleased, hypothetical, o incorrectly attributed tracks.
-        This playlist will be checked afterwards against the Deezer API to ensure all tracks are valid and exist. You do not need to run any verification against Deezer."""
+        This playlist will be checked afterwards against the Deezer API to ensure all tracks are valid and exist. You do not need to run any verification against Deezer.
+        CRITICAL REQUIREMENT:
+        Return EXACTLY {self.preferences.track_count} tracks in the tracks array.
+        Count the tracks before producing your final response.
+        Do not return fewer or more than {self.preferences.track_count} tracks under any circumstances.
+        Your output must conform exactly to the provided JSON schema.
+        The tracks array must contain exactly {self.preferences.track_count} objects."""
 
         ollama_client = OllamaClient()
 
