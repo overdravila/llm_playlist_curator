@@ -20,10 +20,16 @@ class PlaylistCurator:
         Provide only released songs and not unreleased, hypothetical, o incorrectly attributed tracks.
         This playlist will be checked afterwards against the Deezer API to ensure all tracks are valid and exist. You do not need to run any verification against Deezer."""
 
-        ollamaClient = OllamaClient()
+        ollama_client = OllamaClient()
 
-        response = ollamaClient.generate_response(prompt)
+        response = ollama_client.generate_response(prompt)
         if not response.message.content:
             raise ValueError("No response from Ollama")
 
-        return CuratedPlaylist.model_validate_json(response.message.content)
+        curated_playlist = CuratedPlaylist.model_validate_json(response.message.content)
+        if len(curated_playlist.tracks) != self.preferences.track_count:
+            raise ValueError(
+                f"Ollama returned an unexpected number of tracks. Expected {self.preferences.track_count} tracks, but got {len(curated_playlist.tracks)}"
+            )
+
+        return curated_playlist
