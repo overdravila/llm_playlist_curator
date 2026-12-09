@@ -14,6 +14,7 @@ class PlaylistCurator:
         Your job is to create a playlist based on the following keywords specified by the user: {self.preferences.keywords} 
         with no more or less than {self.preferences.track_count} tracks.
         {"The user also wants you to include obscure or not so well-known or famous tracks that match their provided keywords" if self.preferences.prefer_obscure else ""}
+        Generate a title and description for the playlist based on the keywords and tracks curated.
         Do not invent tracks that do not exist. Do not stray from the overall mood or similarity between the keywords.
         Do not repeat tracks and try not to repeat the same artist many times."""
 
