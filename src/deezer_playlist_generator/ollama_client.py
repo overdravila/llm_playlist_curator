@@ -1,5 +1,4 @@
 import os
-import tempfile
 
 from dotenv import load_dotenv
 from ollama import ChatResponse, chat
@@ -18,12 +17,13 @@ class OllamaClient:
         self.ollama_model = model
 
     def generate_response(
-        self, prompt: str, response_schema: CuratedPlaylist
+        self,
+        prompt: str,
     ) -> ChatResponse:
         response: ChatResponse = chat(
             model=self.ollama_model,
             messages=[{"role": "user", "content": prompt}],
-            format=response_schema.model_json_schema(),
+            format=CuratedPlaylist.model_json_schema(),
             stream=False,
             options={"temperature": 0.6},
         )

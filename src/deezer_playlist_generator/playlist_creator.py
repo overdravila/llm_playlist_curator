@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from deezer_playlist_generator import catalog
+from deezer_playlist_generator.curated_playlist import CuratedPlaylist
 from deezer_playlist_generator.deezer_client import DeezerMcpClient
 from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
 from deezer_playlist_generator.track_resolver import TrackResolver
@@ -17,22 +17,17 @@ class PlaylistCreator:
         self,
         client: DeezerMcpClient,
         preferences: PlaylistPreferences,
-        tracks: list[TrackRequest] | None = None,
-        *,
-        title: str = catalog.TITLE,
-        description: str = catalog.DESCRIPTION,
+        curated_playlist: CuratedPlaylist,
     ) -> None:
         self._client = client
         self._preferences = preferences
-        self._tracks = tracks if tracks is not None else list(catalog.TRACKS)
-        self._title = title
-        self._description = description
+        self._curated_playlist = curated_playlist
         self._resolver = TrackResolver(client)
 
     async def run(self) -> None:
         matches, unresolved = await self._resolve_all()
 
-        print(f"\nMatched: {len(matches)}/{len(self._tracks)}")
+        print(f"\nMatched: {len(matches)}/{len(self._curated_playlist.tracks)}")
 
         if unresolved:
             print("\nUnresolved tracks:")
@@ -45,8 +40,8 @@ class PlaylistCreator:
         self._print_preview(matches)
 
         playlist_payload = {
-            "title": self._title,
-            "description": self._description,
+            "title": self._curated_playlist.title,
+            "description": self._curated_playlist.description,
             "private": True,
             "collaborative": False,
             "track_ids": [str(track["id"]) for track in matches],
@@ -74,8 +69,8 @@ class PlaylistCreator:
             return
 
         created = await self._client.create_playlist(
-            title=self._title,
-            description=self._description,
+            title=self._curated_playlist.title,
+            description=self._curated_playlist.description,
             track_ids=[str(track["id"]) for track in matches],
             private=True,
             collaborative=False,
@@ -89,9 +84,11 @@ class PlaylistCreator:
         unresolved: list[TrackRequest] = []
         used_ids: set[str] = set()
 
-        print(f"\nSearching Deezer for {len(self._tracks)} tracks...\n")
+        print(
+            f"\nSearching Deezer for {len(self._curated_playlist.tracks)} tracks...\n"
+        )
 
-        for index, request in enumerate(self._tracks, 1):
+        for index, request in enumerate[TrackRequest](self._curated_playlist.tracks, 1):
             try:
                 track = await self._resolver.resolve(request)
             except Exception as exc:  # noqa: BLE001 - keep resolving remaining tracks
