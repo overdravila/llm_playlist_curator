@@ -26,6 +26,7 @@ class OllamaClient:
             format=CuratedPlaylist.model_json_schema(),
             stream=False,
             options={"temperature": 0.6},
+            think=False,
         )
 
         return response

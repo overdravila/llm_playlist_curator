@@ -1,4 +1,4 @@
-"""Unit tests for OllamaClient with mocked chat and environment."""
+"""Unit tests for OllamaClient with mocked Client and environment."""
 
 import unittest
 from unittest.mock import MagicMock, patch
@@ -7,26 +7,37 @@ from deezer_playlist_generator.ollama_client import OllamaClient
 
 
 class OllamaClientHappyPathTests(unittest.TestCase):
-    @patch.dict("os.environ", {"OLLAMA_MODEL": "test-model"}, clear=False)
-    def test_init_reads_model_from_environment(self) -> None:
+    @patch("deezer_playlist_generator.ollama_client.Client")
+    @patch.dict(
+        "os.environ",
+        {"OLLAMA_MODEL": "test-model", "OLLAMA_CHAT_HOST": "http://localhost:11434"},
+        clear=False,
+    )
+    def test_init_reads_model_and_host_from_environment(
+        self,
+        mock_client_cls: MagicMock,
+    ) -> None:
         client = OllamaClient()
-        self.assertEqual(client.ollama_model, "test-model")
 
-    @patch("deezer_playlist_generator.ollama_client.chat")
+        self.assertEqual(client.ollama_model, "test-model")
+        mock_client_cls.assert_called_once_with(host="http://localhost:11434")
+        self.assertIs(client.client, mock_client_cls.return_value)
+
+    @patch("deezer_playlist_generator.ollama_client.Client")
     @patch.dict("os.environ", {"OLLAMA_MODEL": "test-model"}, clear=False)
     def test_generate_response_returns_chat_result(
         self,
-        mock_chat: MagicMock,
+        mock_client_cls: MagicMock,
     ) -> None:
         expected = MagicMock(name="ChatResponse")
-        mock_chat.return_value = expected
+        mock_client_cls.return_value.chat.return_value = expected
         client = OllamaClient()
 
         result = client.generate_response("Build a playlist")
 
         self.assertIs(result, expected)
-        mock_chat.assert_called_once()
-        kwargs = mock_chat.call_args.kwargs
+        mock_client_cls.return_value.chat.assert_called_once()
+        kwargs = mock_client_cls.return_value.chat.call_args.kwargs
         self.assertEqual(kwargs["model"], "test-model")
         self.assertEqual(
             kwargs["messages"],
@@ -49,10 +60,12 @@ class OllamaClientInvalidInputTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             OllamaClient()
 
-    @patch("deezer_playlist_generator.ollama_client.chat", side_effect=RuntimeError("down"))
+    @patch("deezer_playlist_generator.ollama_client.Client")
     @patch.dict("os.environ", {"OLLAMA_MODEL": "test-model"}, clear=False)
-    def test_chat_failure_is_propagated(self, _mock_chat: MagicMock) -> None:
+    def test_chat_failure_is_propagated(self, mock_client_cls: MagicMock) -> None:
+        mock_client_cls.return_value.chat.side_effect = RuntimeError("down")
         client = OllamaClient()
+
         with self.assertRaisesRegex(RuntimeError, "down"):
             client.generate_response("prompt")
 
