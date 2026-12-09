@@ -19,7 +19,8 @@ class OllamaClient:
         self,
         prompt: str,
     ) -> ChatResponse:
-        response: ChatResponse = chat(
+
+        response: ChatResponse = self.client.chat(
             model=self.ollama_model,
             messages=[{"role": "user", "content": prompt}],
             format=CuratedPlaylist.model_json_schema(),
