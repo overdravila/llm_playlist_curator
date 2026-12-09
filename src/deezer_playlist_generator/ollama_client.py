@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from ollama import ChatResponse, chat
+from ollama import ChatResponse, Client, chat
 
 from deezer_playlist_generator.curated_playlist import CuratedPlaylist
 
@@ -13,6 +13,7 @@ class OllamaClient:
         if not model:
             raise ValueError("OLLAMA_MODEL environment variable is required")
         self.ollama_model = model
+        self.client = Client(host=os.getenv("OLLAMA_CHAT_HOST"))
 
     def generate_response(
         self,
