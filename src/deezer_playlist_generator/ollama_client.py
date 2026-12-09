@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from ollama import ChatResponse, Client, chat
+from ollama import ChatResponse, Client
 
 from deezer_playlist_generator.curated_playlist import CuratedPlaylist
 

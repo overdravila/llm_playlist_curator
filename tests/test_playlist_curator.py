@@ -89,6 +89,13 @@ class PlaylistCuratorInvalidInputTests(unittest.TestCase):
     def test_empty_ollama_response_raises(self) -> None:
         response = MagicMock()
         response.message.content = ""
+        response.message.role = "assistant"
+        response.done_reason = "length"
+        response.done = True
+        response.model = "test-model"
+        response.eval_count = 0
+        response.prompt_eval_count = 12
+        response.total_duration = 1234
         mock_client = MagicMock()
         mock_client.generate_response.return_value = response
 
@@ -96,8 +103,19 @@ class PlaylistCuratorInvalidInputTests(unittest.TestCase):
             "deezer_playlist_generator.playlist_curator.OllamaClient",
             return_value=mock_client,
         ):
-            with self.assertRaisesRegex(ValueError, "No response from Ollama"):
+            with self.assertRaises(ValueError) as ctx:
                 PlaylistCurator(_preferences()).curate()
+
+        message = str(ctx.exception)
+        self.assertIn("No response content from Ollama", message)
+        self.assertIn("done_reason='length'", message)
+        self.assertIn("done=True", message)
+        self.assertIn("model='test-model'", message)
+        self.assertIn("eval_count=0", message)
+        self.assertIn("prompt_eval_count=12", message)
+        self.assertIn("total_duration=1234", message)
+        self.assertIn("message_role='assistant'", message)
+        self.assertIn("content=''", message)
 
     def test_unexpected_track_count_raises(self) -> None:
         response = MagicMock()

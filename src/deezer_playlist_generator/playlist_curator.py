@@ -24,7 +24,17 @@ class PlaylistCurator:
 
         response = ollama_client.generate_response(prompt)
         if not response.message.content:
-            raise ValueError("No response from Ollama")
+            raise ValueError(
+                "No response content from Ollama: "
+                f"done_reason={response.done_reason!r}, "
+                f"done={response.done!r}, "
+                f"model={response.model!r}, "
+                f"eval_count={response.eval_count!r}, "
+                f"prompt_eval_count={response.prompt_eval_count!r}, "
+                f"total_duration={response.total_duration!r}, "
+                f"message_role={response.message.role!r}, "
+                f"content={response.message.content!r}"
+            )
 
         curated_playlist = CuratedPlaylist.model_validate_json(response.message.content)
         if len(curated_playlist.tracks) != self.preferences.track_count:
