@@ -25,8 +25,12 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pyright>=1.1.414",
+    "pytest>=9.0.2",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.uv.sources]
 mcp-deezer = { git = "https://github.com/Benitoow/mcp-deezer.git", rev = "6a51719f91b5898f990b6b7d47e1cd3202d8d494" }

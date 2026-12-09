@@ -1,0 +1,122 @@
+"""Unit tests for PlaylistCurator with a mocked OllamaClient."""
+
+import unittest
+from unittest.mock import MagicMock, patch
+
+from deezer_playlist_generator.curated_playlist import CuratedPlaylist
+from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
+from deezer_playlist_generator.playlist_curator import PlaylistCurator
+
+
+def _preferences(**overrides: object) -> PlaylistPreferences:
+    values = {
+        "keywords": ["90s", "alt rock"],
+        "track_count": 2,
+        "prefer_obscure": False,
+        "create_on_deezer": False,
+    }
+    values.update(overrides)
+    return PlaylistPreferences(**values)  # type: ignore[arg-type]
+
+
+def _playlist_json(track_count: int = 2) -> str:
+    tracks = [
+        {"artist": f"Artist {index}", "title": f"Song {index}"}
+        for index in range(1, track_count + 1)
+    ]
+    return CuratedPlaylist(
+        title="Test Mix",
+        description="A test playlist",
+        tracks=[TrackRequest(**track) for track in tracks],
+    ).model_dump_json()
+
+
+class PlaylistCuratorHappyPathTests(unittest.TestCase):
+    def test_curate_returns_validated_playlist(self) -> None:
+        response = MagicMock()
+        response.message.content = _playlist_json(2)
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            curated = PlaylistCurator(_preferences()).curate()
+
+        self.assertEqual(curated.title, "Test Mix")
+        self.assertEqual(len(curated.tracks), 2)
+        mock_client.generate_response.assert_called_once()
+
+    def test_obscure_preference_is_included_in_prompt(self) -> None:
+        response = MagicMock()
+        response.message.content = _playlist_json(2)
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            PlaylistCurator(_preferences(prefer_obscure=True)).curate()
+
+        prompt = mock_client.generate_response.call_args.args[0]
+        self.assertIn("obscure", prompt.lower())
+
+
+class PlaylistCuratorInvalidInputTests(unittest.TestCase):
+    def test_empty_ollama_response_raises(self) -> None:
+        response = MagicMock()
+        response.message.content = ""
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            with self.assertRaisesRegex(ValueError, "No response from Ollama"):
+                PlaylistCurator(_preferences()).curate()
+
+    def test_none_ollama_response_raises(self) -> None:
+        response = MagicMock()
+        response.message.content = None
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            with self.assertRaises(ValueError):
+                PlaylistCurator(_preferences()).curate()
+
+    def test_unexpected_track_count_raises(self) -> None:
+        response = MagicMock()
+        response.message.content = _playlist_json(1)
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            with self.assertRaisesRegex(ValueError, "unexpected number of tracks"):
+                PlaylistCurator(_preferences(track_count=2)).curate()
+
+    def test_invalid_json_payload_raises(self) -> None:
+        response = MagicMock()
+        response.message.content = "{not-valid-json"
+        mock_client = MagicMock()
+        mock_client.generate_response.return_value = response
+
+        with patch(
+            "deezer_playlist_generator.playlist_curator.OllamaClient",
+            return_value=mock_client,
+        ):
+            with self.assertRaises(Exception):
+                PlaylistCurator(_preferences()).curate()
+
+
+if __name__ == "__main__":
+    unittest.main()
