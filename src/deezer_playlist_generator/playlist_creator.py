@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
 from deezer_playlist_generator.deezer_client import DeezerMcpClient
-from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
+from deezer_playlist_generator.models import (
+    CuratedPlaylist,
+    PlaylistPreferences,
+    TrackRequest,
+)
 from deezer_playlist_generator.track_resolver import TrackResolver
 
 

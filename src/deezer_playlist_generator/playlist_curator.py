@@ -1,5 +1,4 @@
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
-from deezer_playlist_generator.models import PlaylistPreferences
+from deezer_playlist_generator.models import CuratedPlaylist, PlaylistPreferences
 from deezer_playlist_generator.ollama_client import OllamaClient
 
 
@@ -28,7 +27,7 @@ class PlaylistCurator:
 
         ollama_client = OllamaClient()
 
-        response = ollama_client.generate_response(prompt)
+        response = ollama_client.generate_response(prompt, CuratedPlaylist)
         if not response.message.content:
             raise ValueError(
                 "No response content from Ollama: "

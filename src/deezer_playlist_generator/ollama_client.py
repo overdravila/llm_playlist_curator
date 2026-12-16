@@ -1,9 +1,9 @@
 import os
+from typing import Any
 
 from dotenv import load_dotenv
 from ollama import ChatResponse, Client
-
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
+from pydantic import TypeAdapter
 
 load_dotenv()
 
@@ -15,15 +15,16 @@ class OllamaClient:
         self.ollama_model = model
         self.client = Client(host=os.getenv("OLLAMA_CHAT_HOST"))
 
-    def generate_response(
-        self,
-        prompt: str,
-    ) -> ChatResponse:
+    def generate_response(self, prompt: str, format_schema: Any) -> ChatResponse:
+        target_schema = (
+            format_schema if isinstance(format_schema, type) else type(format_schema)
+        )
+        json_schema = TypeAdapter(target_schema).json_schema()
 
         response: ChatResponse = self.client.chat(
             model=self.ollama_model,
             messages=[{"role": "user", "content": prompt}],
-            format=CuratedPlaylist.model_json_schema(),
+            format=json_schema,
             stream=False,
             options={"temperature": 0.6},
             think=False,
