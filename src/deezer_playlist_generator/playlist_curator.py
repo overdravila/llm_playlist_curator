@@ -27,7 +27,9 @@ class PlaylistCurator:
 
         ollama_client = OllamaClient()
 
-        response = ollama_client.generate_response(prompt, CuratedPlaylist)
+        response = ollama_client.generate_response(
+            prompt, CuratedPlaylist, temperature=0.5
+        )
         if not response.message.content:
             raise ValueError(
                 "No response content from Ollama: "

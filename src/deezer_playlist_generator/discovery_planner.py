@@ -67,7 +67,9 @@ class DiscoveryPlanner:
         """
 
         ollama_client = OllamaClient()
-        response = ollama_client.generate_response(prompt, DiscoveryPlan)
+        response = ollama_client.generate_response(
+            prompt, DiscoveryPlan, temperature=0.3
+        )
         if not response.message.content:
             raise ValueError(
                 "No response content from Ollama: "
