@@ -64,6 +64,16 @@ class PlaylistPreferencesInvalidInputTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             PlaylistPreferences.model_validate({"keywords": ["a"]})
 
+    def test_frozen_instance_rejects_mutation(self) -> None:
+        prefs = PlaylistPreferences(
+            keywords=["a"],
+            track_count=10,
+            prefer_obscure=False,
+            create_on_deezer=True,
+        )
+        with self.assertRaises(ValidationError):
+            prefs.track_count = 20  # type: ignore[misc]
+
 
 class TrackRequestHappyPathTests(unittest.TestCase):
     def test_stores_artist_and_title(self) -> None:
@@ -90,6 +100,11 @@ class TrackRequestInvalidInputTests(unittest.TestCase):
     def test_positional_arguments_raise_type_error(self) -> None:
         with self.assertRaises(TypeError):
             TrackRequest("A", "B")  # type: ignore[misc]
+
+    def test_frozen_instance_rejects_mutation(self) -> None:
+        request = TrackRequest(artist="A", title="B")
+        with self.assertRaises(ValidationError):
+            request.artist = "C"  # type: ignore[misc]
 
 
 class CuratedPlaylistHappyPathTests(unittest.TestCase):
@@ -148,6 +163,15 @@ class CuratedPlaylistInvalidInputTests(unittest.TestCase):
                 }
             )
 
+    def test_frozen_instance_rejects_mutation(self) -> None:
+        playlist = CuratedPlaylist(
+            title="Mix",
+            description="Desc",
+            tracks=[TrackRequest(artist="A", title="B")],
+        )
+        with self.assertRaises(ValidationError):
+            playlist.title = "Other"  # type: ignore[misc]
+
 
 class DiscoveryPlanHappyPathTests(unittest.TestCase):
     def test_stores_plan_fields(self) -> None:
@@ -200,6 +224,17 @@ class DiscoveryPlanInvalidInputTests(unittest.TestCase):
     def test_invalid_json_raises(self) -> None:
         with self.assertRaises(Exception):
             DiscoveryPlan.model_validate_json("{bad")
+
+    def test_frozen_instance_rejects_mutation(self) -> None:
+        plan = DiscoveryPlan(
+            artists=[],
+            tracks=[],
+            genres_and_styles=["jazz"],
+            other_keywords=[],
+            search_queries=["jazz"],
+        )
+        with self.assertRaises(ValidationError):
+            plan.search_queries = ["other"]  # type: ignore[misc]
 
 
 class TrackCandidateHappyPathTests(unittest.TestCase):
@@ -261,6 +296,18 @@ class TrackCandidateInvalidInputTests(unittest.TestCase):
     def test_incomplete_payload_raises(self) -> None:
         with self.assertRaises(ValidationError):
             TrackCandidate.model_validate({"track_id": "1"})
+
+    def test_frozen_instance_rejects_mutation(self) -> None:
+        candidate = TrackCandidate(
+            track_id="1",
+            artist="A",
+            title="B",
+            album="C",
+            duration="1",
+            metadata="",
+        )
+        with self.assertRaises(ValidationError):
+            candidate.artist = "Other"  # type: ignore[misc]
 
 
 if __name__ == "__main__":
