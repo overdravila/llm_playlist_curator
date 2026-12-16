@@ -1,12 +1,9 @@
 """Shared data models for playlist generation."""
 
-from dataclasses import dataclass
-
 from pydantic import BaseModel
 
 
-@dataclass(frozen=True)
-class PlaylistPreferences:
+class PlaylistPreferences(BaseModel):
     """User choices collected at program start."""
 
     keywords: list[str]
@@ -15,21 +12,19 @@ class PlaylistPreferences:
     create_on_deezer: bool
 
 
-@dataclass(frozen=True)
-class TrackRequest:
+class TrackRequest(BaseModel):
     """An artist/title pair to resolve on Deezer."""
 
     artist: str
     title: str
 
-@dataclass(frozen=True)
+
 class CuratedPlaylist(BaseModel):
     title: str
     description: str
     tracks: list[TrackRequest]
 
 
-@dataclass(frozen=True)
 class DiscoveryPlan(BaseModel):
     """The output from the LLM for the discovery phase,
     which specifies the criteria that will be used to query Deezer
@@ -41,9 +36,7 @@ class DiscoveryPlan(BaseModel):
     other_keywords: list[str]
     search_queries: list[str]
 
-
-@dataclass(frozen=True)
-class TrackCandidate:
+class TrackCandidate(BaseModel):
     """Representation of a real Deezer result."""
 
     track_id: str

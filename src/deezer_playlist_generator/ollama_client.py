@@ -15,7 +15,9 @@ class OllamaClient:
         self.ollama_model = model
         self.client = Client(host=os.getenv("OLLAMA_CHAT_HOST"))
 
-    def generate_response(self, prompt: str, format_schema: Any) -> ChatResponse:
+    def generate_response(
+        self, prompt: str, format_schema: Any, temperature: float = 0.3
+    ) -> ChatResponse:
         target_schema = (
             format_schema if isinstance(format_schema, type) else type(format_schema)
         )
@@ -26,7 +28,7 @@ class OllamaClient:
             messages=[{"role": "user", "content": prompt}],
             format=json_schema,
             stream=False,
-            options={"temperature": 0.6},
+            options={"temperature": temperature},
             think=False,
         )
 
