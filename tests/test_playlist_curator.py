@@ -50,8 +50,9 @@ class PlaylistCuratorHappyPathTests(unittest.TestCase):
         self.assertEqual(curated.title, "Test Mix")
         self.assertEqual(len(curated.tracks), 2)
         mock_client.generate_response.assert_called_once()
-        args = mock_client.generate_response.call_args.args
+        args, kwargs = mock_client.generate_response.call_args
         self.assertEqual(args[1], CuratedPlaylist)
+        self.assertEqual(kwargs.get("temperature"), 0.5)
 
     def test_prompt_includes_keywords_track_count_and_title_instructions(self) -> None:
         response = MagicMock()

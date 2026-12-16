@@ -10,6 +10,7 @@ from deezer_playlist_generator.models import (
     PlaylistPreferences,
     TrackCandidate,
     TrackRequest,
+    TrackSeed,
 )
 
 
@@ -173,22 +174,50 @@ class CuratedPlaylistInvalidInputTests(unittest.TestCase):
             playlist.title = "Other"  # type: ignore[misc]
 
 
+class TrackSeedHappyPathTests(unittest.TestCase):
+    def test_title_only_seed_is_valid(self) -> None:
+        seed = TrackSeed(title="Creep")
+        self.assertEqual(seed.title, "Creep")
+        self.assertIsNone(seed.artist)
+
+    def test_artist_and_title_seed_is_valid(self) -> None:
+        seed = TrackSeed(artist="Radiohead", title="Creep")
+        self.assertEqual(seed.artist, "Radiohead")
+        self.assertEqual(seed.title, "Creep")
+
+
+class TrackSeedInvalidInputTests(unittest.TestCase):
+    def test_missing_title_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackSeed(artist="Radiohead")  # type: ignore[call-arg]
+
+    def test_wrong_title_type_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackSeed(title=123)  # type: ignore[arg-type]
+
+    def test_frozen_instance_rejects_mutation(self) -> None:
+        seed = TrackSeed(title="Creep")
+        with self.assertRaises(ValidationError):
+            seed.title = "Other"  # type: ignore[misc]
+
+
 class DiscoveryPlanHappyPathTests(unittest.TestCase):
     def test_stores_plan_fields(self) -> None:
         plan = DiscoveryPlan(
             artists=["Radiohead"],
-            tracks=["Creep"],
+            tracks=[TrackSeed(artist="Radiohead", title="Creep")],
             genres_and_styles=["alt rock"],
             other_keywords=["gloomy"],
             search_queries=["Radiohead Creep"],
         )
         self.assertEqual(plan.artists, ["Radiohead"])
+        self.assertEqual(plan.tracks[0].title, "Creep")
         self.assertEqual(plan.search_queries, ["Radiohead Creep"])
 
     def test_model_validate_json_round_trip(self) -> None:
         original = DiscoveryPlan(
             artists=[],
-            tracks=[],
+            tracks=[TrackSeed(title="Untitled")],
             genres_and_styles=["jazz"],
             other_keywords=["rainy"],
             search_queries=["jazz rainy"],
@@ -206,6 +235,18 @@ class DiscoveryPlanInvalidInputTests(unittest.TestCase):
                     "tracks": [],
                     "genres_and_styles": [],
                     "other_keywords": [],
+                }
+            )
+
+    def test_string_tracks_are_rejected(self) -> None:
+        with self.assertRaises(ValidationError):
+            DiscoveryPlan.model_validate(
+                {
+                    "artists": ["Radiohead"],
+                    "tracks": ["Creep"],
+                    "genres_and_styles": [],
+                    "other_keywords": [],
+                    "search_queries": [],
                 }
             )
 
@@ -244,11 +285,22 @@ class TrackCandidateHappyPathTests(unittest.TestCase):
             artist="Radiohead",
             title="Creep",
             album="Pablo Honey",
-            duration="238",
+            duration=238,
             metadata="explicit=false",
         )
         self.assertEqual(candidate.track_id, "1")
         self.assertEqual(candidate.artist, "Radiohead")
+        self.assertEqual(candidate.duration, 238)
+
+    def test_optional_album_and_metadata_default_to_none(self) -> None:
+        candidate = TrackCandidate(
+            track_id="1",
+            artist="A",
+            title="B",
+            duration=120,
+        )
+        self.assertIsNone(candidate.album)
+        self.assertIsNone(candidate.metadata)
 
     def test_equal_candidates_compare_equal(self) -> None:
         left = TrackCandidate(
@@ -256,7 +308,7 @@ class TrackCandidateHappyPathTests(unittest.TestCase):
             artist="A",
             title="B",
             album="C",
-            duration="1",
+            duration=1,
             metadata="",
         )
         right = TrackCandidate(
@@ -264,7 +316,7 @@ class TrackCandidateHappyPathTests(unittest.TestCase):
             artist="A",
             title="B",
             album="C",
-            duration="1",
+            duration=1,
             metadata="",
         )
         self.assertEqual(left, right)
@@ -277,7 +329,7 @@ class TrackCandidateInvalidInputTests(unittest.TestCase):
                 artist="A",
                 title="B",
                 album="C",
-                duration="1",
+                duration=1,
                 metadata="",
             )  # type: ignore[call-arg]
 
@@ -288,8 +340,19 @@ class TrackCandidateInvalidInputTests(unittest.TestCase):
                     "track_id": "1",
                     "title": "B",
                     "album": "C",
-                    "duration": "1",
+                    "duration": 1,
                     "metadata": "",
+                }
+            )
+
+    def test_non_integer_duration_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackCandidate.model_validate(
+                {
+                    "track_id": "1",
+                    "artist": "A",
+                    "title": "B",
+                    "duration": "not-an-int",
                 }
             )
 
@@ -303,7 +366,7 @@ class TrackCandidateInvalidInputTests(unittest.TestCase):
             artist="A",
             title="B",
             album="C",
-            duration="1",
+            duration=1,
             metadata="",
         )
         with self.assertRaises(ValidationError):

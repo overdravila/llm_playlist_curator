@@ -4,7 +4,11 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from deezer_playlist_generator.discovery_planner import DiscoveryPlanner
-from deezer_playlist_generator.models import DiscoveryPlan, PlaylistPreferences
+from deezer_playlist_generator.models import (
+    DiscoveryPlan,
+    PlaylistPreferences,
+    TrackSeed,
+)
 
 
 def _preferences(**overrides: object) -> PlaylistPreferences:
@@ -21,7 +25,10 @@ def _preferences(**overrides: object) -> PlaylistPreferences:
 def _plan_json() -> str:
     return DiscoveryPlan(
         artists=["Radiohead"],
-        tracks=["Creep"],
+        tracks=[
+            TrackSeed(artist="Radiohead", title="Creep"),
+            TrackSeed(title="Paranoid Android"),
+        ],
         genres_and_styles=["alternative rock"],
         other_keywords=["gloomy"],
         search_queries=["Radiohead Creep", "alternative rock 90s"],
@@ -42,10 +49,14 @@ class DiscoveryPlannerHappyPathTests(unittest.TestCase):
             plan = DiscoveryPlanner(_preferences()).plan()
 
         self.assertEqual(plan.artists, ["Radiohead"])
+        self.assertEqual(len(plan.tracks), 2)
+        self.assertEqual(plan.tracks[0].title, "Creep")
+        self.assertIsNone(plan.tracks[1].artist)
         self.assertEqual(len(plan.search_queries), 2)
         mock_client.generate_response.assert_called_once()
-        args = mock_client.generate_response.call_args.args
+        args, kwargs = mock_client.generate_response.call_args
         self.assertEqual(args[1], DiscoveryPlan)
+        self.assertEqual(kwargs.get("temperature"), 0.3)
 
     def test_prompt_includes_keywords_and_track_count_context(self) -> None:
         response = MagicMock()
