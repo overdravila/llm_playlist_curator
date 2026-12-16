@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import asyncio
 
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
 from deezer_playlist_generator.deezer_client import DeezerMcpClient
 from deezer_playlist_generator.intake import ProgramIntake
-from deezer_playlist_generator.models import PlaylistPreferences
+from deezer_playlist_generator.models import CuratedPlaylist, PlaylistPreferences
 from deezer_playlist_generator.playlist_creator import PlaylistCreator
 from deezer_playlist_generator.playlist_curator import PlaylistCurator
 

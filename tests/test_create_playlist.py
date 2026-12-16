@@ -5,8 +5,11 @@ from io import StringIO
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from deezer_playlist_generator.create_playlist import async_main, main
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
-from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
+from deezer_playlist_generator.models import (
+    CuratedPlaylist,
+    PlaylistPreferences,
+    TrackRequest,
+)
 
 
 def _preferences() -> PlaylistPreferences:
@@ -22,7 +25,7 @@ def _curated() -> CuratedPlaylist:
     return CuratedPlaylist(
         title="Demo",
         description="Demo playlist",
-        tracks=[TrackRequest("Radiohead", "Creep")],
+        tracks=[TrackRequest(artist="Radiohead", title="Creep")],
     )
 
 

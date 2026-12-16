@@ -18,7 +18,7 @@ class TrackResolverHappyPathTests(unittest.IsolatedAsyncioTestCase):
         )
         resolver = TrackResolver(client)
 
-        result = await resolver.resolve(TrackRequest("Radiohead", "Creep"))
+        result = await resolver.resolve(TrackRequest(artist="Radiohead", title="Creep"))
 
         self.assertEqual(result["id"], "10")
         client.search_tracks.assert_awaited_once_with("Radiohead Creep")
@@ -47,7 +47,7 @@ class TrackResolverHappyPathTests(unittest.IsolatedAsyncioTestCase):
             ),
             patch("sys.stdout", new_callable=StringIO),
         ):
-            result = await resolver.resolve(TrackRequest("Lisa Loeb", "Stay"))
+            result = await resolver.resolve(TrackRequest(artist="Lisa Loeb", title="Stay"))
 
         self.assertIsNotNone(result)
         assert result is not None
@@ -68,7 +68,7 @@ class TrackResolverInvalidInputTests(unittest.IsolatedAsyncioTestCase):
             ),
             patch("sys.stdout", new_callable=StringIO),
         ):
-            result = await resolver.resolve(TrackRequest("Nobody", "Nowhere"))
+            result = await resolver.resolve(TrackRequest(artist="Nobody", title="Nowhere"))
 
         self.assertIsNone(result)
 
@@ -88,7 +88,7 @@ class TrackResolverInvalidInputTests(unittest.IsolatedAsyncioTestCase):
             ),
             patch("sys.stdout", new_callable=StringIO),
         ):
-            result = await resolver.resolve(TrackRequest("Radiohead", "Creep"))
+            result = await resolver.resolve(TrackRequest(artist="Radiohead", title="Creep"))
 
         self.assertIsNone(result)
 
@@ -98,7 +98,7 @@ class TrackResolverInvalidInputTests(unittest.IsolatedAsyncioTestCase):
         resolver = TrackResolver(client)
 
         with self.assertRaises(RuntimeError):
-            await resolver.resolve(TrackRequest("Radiohead", "Creep"))
+            await resolver.resolve(TrackRequest(artist="Radiohead", title="Creep"))
 
 
 if __name__ == "__main__":

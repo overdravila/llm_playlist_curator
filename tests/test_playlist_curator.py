@@ -3,8 +3,11 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
-from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
+from deezer_playlist_generator.models import (
+    CuratedPlaylist,
+    PlaylistPreferences,
+    TrackRequest,
+)
 from deezer_playlist_generator.playlist_curator import PlaylistCurator
 
 
@@ -47,6 +50,8 @@ class PlaylistCuratorHappyPathTests(unittest.TestCase):
         self.assertEqual(curated.title, "Test Mix")
         self.assertEqual(len(curated.tracks), 2)
         mock_client.generate_response.assert_called_once()
+        args = mock_client.generate_response.call_args.args
+        self.assertEqual(args[1], CuratedPlaylist)
 
     def test_prompt_includes_keywords_track_count_and_title_instructions(self) -> None:
         response = MagicMock()
@@ -68,6 +73,7 @@ class PlaylistCuratorHappyPathTests(unittest.TestCase):
         self.assertIn(str(preferences.keywords), prompt)
         self.assertIn(str(preferences.track_count), prompt)
         self.assertIn("Generate a title and description", prompt)
+        self.assertIn("Return EXACTLY 3 tracks", prompt)
 
     def test_obscure_preference_is_included_in_prompt(self) -> None:
         response = MagicMock()

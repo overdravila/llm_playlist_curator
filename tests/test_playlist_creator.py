@@ -4,8 +4,11 @@ import unittest
 from io import StringIO
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from deezer_playlist_generator.curated_playlist import CuratedPlaylist
-from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
+from deezer_playlist_generator.models import (
+    CuratedPlaylist,
+    PlaylistPreferences,
+    TrackRequest,
+)
 from deezer_playlist_generator.playlist_creator import PlaylistCreator
 
 
@@ -25,8 +28,8 @@ def _curated() -> CuratedPlaylist:
         title="Evening Mix",
         description="Chill tracks",
         tracks=[
-            TrackRequest("Radiohead", "Creep"),
-            TrackRequest("Nirvana", "Lithium"),
+            TrackRequest(artist="Radiohead", title="Creep"),
+            TrackRequest(artist="Nirvana", title="Lithium"),
         ],
     )
 
@@ -96,7 +99,7 @@ class PlaylistCreatorInvalidInputTests(unittest.IsolatedAsyncioTestCase):
             _preferences(create_on_deezer=True),
             _curated(),
         )
-        unresolved = [TrackRequest("Missing", "Song")]
+        unresolved = [TrackRequest(artist="Missing", title="Song")]
 
         with (
             patch.object(

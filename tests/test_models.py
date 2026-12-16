@@ -2,7 +2,15 @@
 
 import unittest
 
-from deezer_playlist_generator.models import PlaylistPreferences, TrackRequest
+from pydantic import ValidationError
+
+from deezer_playlist_generator.models import (
+    CuratedPlaylist,
+    DiscoveryPlan,
+    PlaylistPreferences,
+    TrackCandidate,
+    TrackRequest,
+)
 
 
 class PlaylistPreferencesHappyPathTests(unittest.TestCase):
@@ -19,52 +27,240 @@ class PlaylistPreferencesHappyPathTests(unittest.TestCase):
         self.assertFalse(prefs.create_on_deezer)
 
     def test_instances_with_same_values_are_equal(self) -> None:
-        left = PlaylistPreferences(["a"], 10, False, True)
-        right = PlaylistPreferences(["a"], 10, False, True)
+        left = PlaylistPreferences(
+            keywords=["a"],
+            track_count=10,
+            prefer_obscure=False,
+            create_on_deezer=True,
+        )
+        right = PlaylistPreferences(
+            keywords=["a"],
+            track_count=10,
+            prefer_obscure=False,
+            create_on_deezer=True,
+        )
         self.assertEqual(left, right)
 
 
 class PlaylistPreferencesInvalidInputTests(unittest.TestCase):
-    def test_missing_argument_raises_type_error(self) -> None:
-        with self.assertRaises(TypeError):
-            PlaylistPreferences(keywords=["a"], track_count=10, prefer_obscure=False)  # type: ignore[call-arg]
+    def test_missing_argument_raises_validation_error(self) -> None:
+        with self.assertRaises(ValidationError):
+            PlaylistPreferences(
+                keywords=["a"],
+                track_count=10,
+                prefer_obscure=False,
+            )  # type: ignore[call-arg]
 
-    def test_frozen_instance_rejects_mutation(self) -> None:
-        prefs = PlaylistPreferences(["a"], 10, False, True)
-        with self.assertRaises(Exception):
-            prefs.track_count = 20  # type: ignore[misc]
+    def test_wrong_track_count_type_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            PlaylistPreferences(
+                keywords=["a"],
+                track_count="ten",  # type: ignore[arg-type]
+                prefer_obscure=False,
+                create_on_deezer=True,
+            )
 
-    def test_wrong_constructor_arity_raises(self) -> None:
-        with self.assertRaises(TypeError):
-            PlaylistPreferences(["a"])  # type: ignore[call-arg]
+    def test_incomplete_constructor_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            PlaylistPreferences.model_validate({"keywords": ["a"]})
 
 
 class TrackRequestHappyPathTests(unittest.TestCase):
     def test_stores_artist_and_title(self) -> None:
-        request = TrackRequest("Radiohead", "Creep")
+        request = TrackRequest(artist="Radiohead", title="Creep")
         self.assertEqual(request.artist, "Radiohead")
         self.assertEqual(request.title, "Creep")
 
     def test_equal_requests_compare_equal(self) -> None:
         self.assertEqual(
-            TrackRequest("A", "B"),
-            TrackRequest("A", "B"),
+            TrackRequest(artist="A", title="B"),
+            TrackRequest(artist="A", title="B"),
         )
 
 
 class TrackRequestInvalidInputTests(unittest.TestCase):
-    def test_missing_title_raises_type_error(self) -> None:
-        with self.assertRaises(TypeError):
-            TrackRequest("Radiohead")  # type: ignore[call-arg]
+    def test_missing_title_raises_validation_error(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackRequest(artist="Radiohead")  # type: ignore[call-arg]
 
-    def test_frozen_instance_rejects_mutation(self) -> None:
-        request = TrackRequest("A", "B")
+    def test_missing_artist_raises_validation_error(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackRequest(title="Creep")  # type: ignore[call-arg]
+
+    def test_positional_arguments_raise_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            TrackRequest("A", "B")  # type: ignore[misc]
+
+
+class CuratedPlaylistHappyPathTests(unittest.TestCase):
+    def test_model_validate_from_dict(self) -> None:
+        playlist = CuratedPlaylist.model_validate(
+            {
+                "title": "Night Drive",
+                "description": "Late-night mood",
+                "tracks": [
+                    {"artist": "Radiohead", "title": "Creep"},
+                    {"artist": "Nirvana", "title": "Lithium"},
+                ],
+            }
+        )
+        self.assertEqual(playlist.title, "Night Drive")
+        self.assertEqual(len(playlist.tracks), 2)
+        self.assertIsInstance(playlist.tracks[0], TrackRequest)
+
+    def test_model_validate_json_round_trip(self) -> None:
+        original = CuratedPlaylist(
+            title="Mix",
+            description="Desc",
+            tracks=[TrackRequest(artist="A", title="B")],
+        )
+        restored = CuratedPlaylist.model_validate_json(original.model_dump_json())
+        self.assertEqual(restored, original)
+
+
+class CuratedPlaylistInvalidInputTests(unittest.TestCase):
+    def test_missing_title_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            CuratedPlaylist.model_validate(
+                {
+                    "description": "Desc",
+                    "tracks": [{"artist": "A", "title": "B"}],
+                }
+            )
+
+    def test_tracks_must_be_a_list(self) -> None:
+        with self.assertRaises(ValidationError):
+            CuratedPlaylist.model_validate(
+                {
+                    "title": "Mix",
+                    "description": "Desc",
+                    "tracks": "not-a-list",
+                }
+            )
+
+    def test_track_missing_artist_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            CuratedPlaylist.model_validate(
+                {
+                    "title": "Mix",
+                    "description": "Desc",
+                    "tracks": [{"title": "Only Title"}],
+                }
+            )
+
+
+class DiscoveryPlanHappyPathTests(unittest.TestCase):
+    def test_stores_plan_fields(self) -> None:
+        plan = DiscoveryPlan(
+            artists=["Radiohead"],
+            tracks=["Creep"],
+            genres_and_styles=["alt rock"],
+            other_keywords=["gloomy"],
+            search_queries=["Radiohead Creep"],
+        )
+        self.assertEqual(plan.artists, ["Radiohead"])
+        self.assertEqual(plan.search_queries, ["Radiohead Creep"])
+
+    def test_model_validate_json_round_trip(self) -> None:
+        original = DiscoveryPlan(
+            artists=[],
+            tracks=[],
+            genres_and_styles=["jazz"],
+            other_keywords=["rainy"],
+            search_queries=["jazz rainy"],
+        )
+        restored = DiscoveryPlan.model_validate_json(original.model_dump_json())
+        self.assertEqual(restored, original)
+
+
+class DiscoveryPlanInvalidInputTests(unittest.TestCase):
+    def test_missing_search_queries_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            DiscoveryPlan.model_validate(
+                {
+                    "artists": [],
+                    "tracks": [],
+                    "genres_and_styles": [],
+                    "other_keywords": [],
+                }
+            )
+
+    def test_wrong_field_type_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            DiscoveryPlan.model_validate(
+                {
+                    "artists": "Radiohead",
+                    "tracks": [],
+                    "genres_and_styles": [],
+                    "other_keywords": [],
+                    "search_queries": [],
+                }
+            )
+
+    def test_invalid_json_raises(self) -> None:
         with self.assertRaises(Exception):
-            request.artist = "C"  # type: ignore[misc]
+            DiscoveryPlan.model_validate_json("{bad")
 
-    def test_extra_positional_argument_raises(self) -> None:
-        with self.assertRaises(TypeError):
-            TrackRequest("A", "B", "C")  # type: ignore[call-arg]
+
+class TrackCandidateHappyPathTests(unittest.TestCase):
+    def test_stores_candidate_fields(self) -> None:
+        candidate = TrackCandidate(
+            track_id="1",
+            artist="Radiohead",
+            title="Creep",
+            album="Pablo Honey",
+            duration="238",
+            metadata="explicit=false",
+        )
+        self.assertEqual(candidate.track_id, "1")
+        self.assertEqual(candidate.artist, "Radiohead")
+
+    def test_equal_candidates_compare_equal(self) -> None:
+        left = TrackCandidate(
+            track_id="1",
+            artist="A",
+            title="B",
+            album="C",
+            duration="1",
+            metadata="",
+        )
+        right = TrackCandidate(
+            track_id="1",
+            artist="A",
+            title="B",
+            album="C",
+            duration="1",
+            metadata="",
+        )
+        self.assertEqual(left, right)
+
+
+class TrackCandidateInvalidInputTests(unittest.TestCase):
+    def test_missing_track_id_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackCandidate(
+                artist="A",
+                title="B",
+                album="C",
+                duration="1",
+                metadata="",
+            )  # type: ignore[call-arg]
+
+    def test_missing_artist_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackCandidate.model_validate(
+                {
+                    "track_id": "1",
+                    "title": "B",
+                    "album": "C",
+                    "duration": "1",
+                    "metadata": "",
+                }
+            )
+
+    def test_incomplete_payload_raises(self) -> None:
+        with self.assertRaises(ValidationError):
+            TrackCandidate.model_validate({"track_id": "1"})
 
 
 if __name__ == "__main__":
